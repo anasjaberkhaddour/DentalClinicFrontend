@@ -23,9 +23,23 @@ export class PatientInvoices implements OnInit {
   loading = signal(true);
   invoices = signal<InvoiceListItem[]>([]);
 
-  totalBilled = computed(() => this.invoices().reduce((s, i) => s + i.totalAmount, 0));
-  totalPaid = computed(() => this.invoices().reduce((s, i) => s + i.paidAmount, 0));
-  totalRemaining = computed(() => this.invoices().reduce((s, i) => s + i.remainingAmount, 0));
+  // ✅ الفواتير الفعالة فقط (نستبعد الملغاة status === 6)
+  activeInvoices = computed(() =>
+    this.invoices().filter(i => i.status !== 6)
+  );
+
+  // ✅ الحسابات تعتمد على الفواتير الفعالة فقط
+  totalBilled = computed(() =>
+    this.activeInvoices().reduce((s, i) => s + i.totalAmount, 0)
+  );
+
+  totalPaid = computed(() =>
+    this.activeInvoices().reduce((s, i) => s + i.paidAmount, 0)
+  );
+
+  totalRemaining = computed(() =>
+    this.activeInvoices().reduce((s, i) => s + i.remainingAmount, 0)
+  );
 
   ngOnInit(): void {
     this.loadInvoices();
@@ -36,11 +50,9 @@ export class PatientInvoices implements OnInit {
     this.invoiceService.getByPatient(this.patientId).subscribe({
       next: (response) => {
         const sorted = [...response.value.items].sort((a, b) => {
-          // ترتيب تنازلي حسب تاريخ الإنشاء (الأحدث أولاً)
           const dateA = new Date(a.invoiceDate).getTime();
           const dateB = new Date(b.invoiceDate).getTime();
           if (dateB !== dateA) return dateB - dateA;
-          // عند تساوي التاريخ، نرتب حسب رقم الفاتورة تنازلياً
           return b.invoiceNumber.localeCompare(a.invoiceNumber);
         });
         this.invoices.set(sorted);

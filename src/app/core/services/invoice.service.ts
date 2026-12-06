@@ -1,5 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
+import { HttpParams } from '@angular/common/http';
 import { ApiService } from './api.service';
 import { API_ENDPOINTS } from '../constants/api-endpoints';
 import { ApiResponse, PagedResult } from '../models/api-response.model';
@@ -59,7 +60,6 @@ export class InvoiceService {
     return this.api.delete<void>(API_ENDPOINTS.invoices.byId(id));
   }
   
-  // Payments
   getPayments(invoiceId: string): Observable<ApiResponse<any[]>> {
     return this.api.get<any[]>(API_ENDPOINTS.payments.byInvoice(invoiceId));
   }
@@ -77,6 +77,22 @@ export class InvoiceService {
   }
 
   getAll(params?: any): Observable<ApiResponse<PagedResult<InvoiceListItem>>> {
-    return this.api.getPaged<InvoiceListItem>(API_ENDPOINTS.invoices.base, params);
+    let httpParams = new HttpParams();
+    if (params) {
+      Object.keys(params).forEach(key => {
+        const value = params[key];
+        if (value !== null && value !== undefined && value !== '') {
+          if (Array.isArray(value)) {
+            value.forEach((val: any) => {
+              httpParams = httpParams.append(key, val.toString());
+            });
+          } else {
+            httpParams = httpParams.append(key, value.toString());
+          }
+        }
+      });
+    }
+    const url = `${API_ENDPOINTS.invoices.base}?${httpParams.toString()}`;
+    return this.api.get<PagedResult<InvoiceListItem>>(url);
   }
 }

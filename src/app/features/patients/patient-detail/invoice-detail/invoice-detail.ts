@@ -59,12 +59,10 @@ export class InvoiceDetail implements OnInit {
   ngOnInit(): void {
     this.patientId = this.route.snapshot.paramMap.get('id') ?? '';
     this.invoiceId = this.route.snapshot.paramMap.get('invoiceId') ?? '';
-
     if (!this.patientId || !this.invoiceId) {
       this.router.navigate(['/patients']);
       return;
     }
-
     this.loadInvoice();
   }
 
@@ -111,37 +109,67 @@ export class InvoiceDetail implements OnInit {
     });
   }
 
-  cancelInvoice(): void {
+  // ✅ استبدال cancelInvoice بـ deleteInvoice
+  deleteInvoice(): void {
     this.confirmationService.confirm({
-      message: 'هل تريد إلغاء هذه الفاتورة؟',
-      header: 'تأكيد الإلغاء',
+      message: 'هل تريد حذف هذه الفاتورة؟ لا يمكن التراجع عن هذا الإجراء.',
+      header: 'تأكيد الحذف',
       icon: 'pi pi-exclamation-triangle',
-      acceptLabel: 'نعم، ألغِ',
+      acceptLabel: 'نعم، احذف',
       rejectLabel: 'تراجع',
       acceptButtonStyleClass: 'p-button-danger',
       accept: () => {
         this.actionLoading.set(true);
-        this.invoiceService.cancel(this.invoiceId, 'إلغاء يدوي').subscribe({
+        this.invoiceService.delete(this.invoiceId).subscribe({
           next: (res) => {
             this.actionLoading.set(false);
             if (res.isSuccess) {
-              this.messageService.add({ severity: 'success', summary: 'تم', detail: 'تم إلغاء الفاتورة.' });
-              this.loadInvoice();
+              this.messageService.add({
+                severity: 'success',
+                summary: 'تم',
+                detail: 'تم حذف الفاتورة بنجاح.'
+              });
+              // العودة إلى تبويب الفواتير في صفحة المريض
+              this.goBack();
             }
           },
-          error: () => {
+          error: (err) => {
             this.actionLoading.set(false);
-            this.messageService.add({ severity: 'error', summary: 'خطأ', detail: 'تعذّر إلغاء الفاتورة.' });
+            this.handleDeleteError(err);
           }
         });
       }
     });
   }
 
+  // ✅ معالجة أخطاء الحذف بشكل واضح
+  private handleDeleteError(err: any): void {
+    const serverMessage = err?.error?.error?.message;
+    let detail = 'تعذّر حذف الفاتورة.';
+
+    if (typeof serverMessage === 'string') {
+      const lower = serverMessage.toLowerCase();
+      if (lower.includes('draft')) {
+        detail = 'لا يمكن حذف إلا الفواتير ذات الحالة "مسودة" فقط.';
+      } else if (lower.includes('not found')) {
+        detail = 'الفاتورة غير موجودة.';
+      } else if (lower.includes('denied') || lower.includes('forbidden')) {
+        detail = 'ليس لديك صلاحية حذف هذه الفاتورة.';
+      } else {
+        detail = serverMessage;
+      }
+    }
+
+    this.messageService.add({
+      severity: 'error',
+      summary: 'خطأ',
+      detail
+    });
+  }
+
   openPaymentDialog(): void {
     const inv = this.invoice();
     if (!inv) return;
-
     this.paymentForm = {
       amount: inv.remainingAmount,
       currencyId: inv.currencyId,
@@ -157,7 +185,6 @@ export class InvoiceDetail implements OnInit {
       this.messageService.add({ severity: 'warn', summary: 'تنبيه', detail: 'أدخل مبلغاً صحيحاً.' });
       return;
     }
-
     this.paymentSaving.set(true);
     this.invoiceService.createPayment(this.invoiceId, this.paymentForm).subscribe({
       next: (res) => {
@@ -206,9 +233,11 @@ export class InvoiceDetail implements OnInit {
   goBack(): void {
     this.router.navigate(['/patients', this.patientId], { queryParams: { tab: 'invoices' } });
   }
+
   editInvoice(): void {
     this.router.navigate(['/patients', this.patientId, 'invoices', this.invoiceId, 'edit']);
   }
+
   getStatusName(status: number): string {
     const map: Record<number, string> = {
       1: 'مسودة', 2: 'صادرة', 3: 'مدفوعة جزئياً',

@@ -40,8 +40,8 @@
               <button pButton type="button" label="تسجيل دفعة" icon="pi pi-dollar" (click)="openPaymentDialog()"></button>
             }
           
-            @if (inv.status !== 4 && inv.status !== 6) {
-              <button pButton type="button" icon="pi pi-times" label="إلغاء" severity="danger" [outlined]="true" (click)="cancelInvoice()"></button>
+            @if (inv.status === 1) {
+              <button pButton type="button" icon="pi pi-trash" label="حذف" severity="danger" [outlined]="true" (click)="deleteInvoice()"></button>
             }
           </div>
         </div>

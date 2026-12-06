@@ -34,22 +34,19 @@ export class InvoicesList implements OnInit {
   totalRecords = signal(0);
   clinics = signal<{ label: string; value: string | null }[]>([]);
 
-  filter: any = {
+  filter = {
     page: 1,
     pageSize: 20,
     search: '',
-    clinicId: null,
-    status: null
+    clinicId: null as string | null,
+    statuses: [] as number[]
   };
 
   statusOptions = [
-    { label: 'الكل', value: null },
-    { label: 'مسودة', value: 1 },
-    { label: 'صادرة', value: 2 },
-    { label: 'مدفوعة جزئياً', value: 3 },
-    { label: 'مدفوعة', value: 4 },
-    { label: 'متأخرة', value: 5 },
-    { label: 'ملغاة', value: 6 },
+    { label: 'مسودة', value: 1, icon: 'pi pi-file', severity: 'secondary' as const },
+    { label: 'صادرة', value: 2, icon: 'pi pi-send', severity: 'info' as const },
+    { label: 'مدفوعة جزئياً', value: 3, icon: 'pi pi-dollar', severity: 'warn' as const },
+    { label: 'مدفوعة', value: 4, icon: 'pi pi-check-circle', severity: 'success' as const }
   ];
 
   ngOnInit(): void {
@@ -84,6 +81,26 @@ export class InvoicesList implements OnInit {
     });
   }
 
+  toggleStatus(statusValue: number): void {
+    const index = this.filter.statuses.indexOf(statusValue);
+    if (index > -1) {
+      this.filter.statuses.splice(index, 1);
+    } else {
+      this.filter.statuses.push(statusValue);
+    }
+    this.filter.page = 1;
+    this.loadInvoices();
+  }
+
+  isStatusSelected(statusValue: number): boolean {
+    return this.filter.statuses.includes(statusValue);
+  }
+
+  resetFilters(): void {
+    this.filter = { page: 1, pageSize: 20, search: '', clinicId: null, statuses: [] };
+    this.loadInvoices();
+  }
+
   onSearch(): void {
     this.filter.page = 1;
     this.loadInvoices();
@@ -100,10 +117,7 @@ export class InvoicesList implements OnInit {
   }
 
   getStatusName(status: number): string {
-    const map: Record<number, string> = {
-      1: 'مسودة', 2: 'صادرة', 3: 'مدفوعة جزئياً',
-      4: 'مدفوعة', 5: 'متأخرة', 6: 'ملغاة'
-    };
+    const map: Record<number, string> = { 1: 'مسودة', 2: 'صادرة', 3: 'مدفوعة جزئياً', 4: 'مدفوعة', 5: 'متأخرة', 6: 'ملغاة' };
     return map[status] ?? '—';
   }
 
