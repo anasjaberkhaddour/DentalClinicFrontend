@@ -77,8 +77,8 @@ export class UserCreate implements OnInit {
       this.messageService.add({ severity: 'warn', summary: 'تنبيه', detail: 'اسم المستخدم وكلمة المرور مطلوبان.' });
       return;
     }
-    if (!this.form.firstName.trim() || !this.form.lastName.trim()) {
-      this.messageService.add({ severity: 'warn', summary: 'تنبيه', detail: 'الاسم الأول والكنية مطلوبان.' });
+    if (!this.form.firstName.trim() || !this.form.lastName.trim() || !this.form.nationalId.trim()) {
+      this.messageService.add({ severity: 'warn', summary: 'تنبيه', detail: 'الاسم الأول والكنية والرقم الوطني مطلوب.' });
       return;
     }
 
